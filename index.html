@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIBERDADE | Operation Zero - AI Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Inter', 'Noto Sans JP', sans-serif; }
+body { background: #0a0a0f; color: #e2e8f0; }
+.glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.06); }
+.glass-hover:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+.tab-active { background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(239,68,68,0.05)); border-color: rgba(239,68,68,0.4) !important; color: #fca5a5; }
+.glow { box-shadow: 0 0 30px rgba(239,68,68,0.1); }
+.metric-card { transition: all 0.3s ease; }
+.metric-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+.status-green { color: #4ade80; }
+.status-yellow { color: #facc15; }
+.status-red { color: #f87171; }
+.pulse { animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+.fade-in { animation: fadeIn 0.4s ease-out; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+canvas { max-height: 220px; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- Header -->
+<header class="border-b border-white/5 px-6 py-4">
+  <div class="max-w-[1400px] mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="text-2xl font-bold tracking-wider">
+        <span class="text-red-400">LIBERDADE</span>
+        <span class="text-white/30 font-light ml-2">|</span>
+        <span class="text-white/40 text-sm font-light ml-2">Operation Zero</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 text-xs text-white/40">
+        <span class="w-2 h-2 rounded-full bg-green-400 pulse"></span>
+        All Systems Online
+      </div>
+      <div class="glass rounded-lg px-3 py-1.5 text-xs text-white/50">
+        Sao Paulo | <span id="current-time"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Navigation Tabs -->
+<nav class="border-b border-white/5 px-6 py-3">
+  <div class="max-w-[1400px] mx-auto flex gap-2">
+    <button onclick="switchTab('finance')" id="tab-finance" class="tab-btn tab-active glass rounded-lg px-4 py-2.5 text-sm font-medium transition-all cursor-pointer border border-transparent">
+      <span class="text-base mr-1.5">S1</span> 財務自律ガバナンス
+    </button>
+    <button onclick="switchTab('quality')" id="tab-quality" class="tab-btn glass rounded-lg px-4 py-2.5 text-sm font-medium transition-all cursor-pointer border border-transparent text-white/50 glass-hover">
+      <span class="text-base mr-1.5">S2</span> 匠のデジタルクローン
+    </button>
+    <button onclick="switchTab('sentiment')" id="tab-sentiment" class="tab-btn glass rounded-lg px-4 py-2.5 text-sm font-medium transition-all cursor-pointer border border-transparent text-white/50 glass-hover">
+      <span class="text-base mr-1.5">S3</span> 熱狂換金最適化
+    </button>
+    <button onclick="switchTab('decision')" id="tab-decision" class="tab-btn glass rounded-lg px-4 py-2.5 text-sm font-medium transition-all cursor-pointer border border-transparent text-white/50 glass-hover">
+      <span class="text-base mr-1.5">S4</span> Decision Hub
+    </button>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="px-6 py-6 max-w-[1400px] mx-auto">
+
+  <!-- System 1: Finance -->
+  <div id="panel-finance" class="tab-panel fade-in">
+    <!-- KPI Row -->
+    <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">月次売上（予測）</div>
+        <div class="text-2xl font-bold text-white">R$ 2.14M</div>
+        <div class="text-xs status-green mt-1">+12.3% vs 前月</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">営業利益率</div>
+        <div class="text-2xl font-bold text-white">32.4%</div>
+        <div class="text-xs status-green mt-1">目標30% クリア</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">キャッシュフロー（12M予測）</div>
+        <div class="text-2xl font-bold text-white">R$ 8.7M</div>
+        <div class="text-xs status-green mt-1">健全</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">為替リスク（BRL/JPY）</div>
+        <div class="text-2xl font-bold text-yellow-300">27.8</div>
+        <div class="text-xs status-yellow mt-1">注意: 3%円安進行中</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <!-- Rolling PL Chart -->
+      <div class="glass rounded-xl p-5 col-span-2">
+        <div class="text-sm font-medium text-white/70 mb-4">12ヶ月ローリング予測PL</div>
+        <canvas id="chart-pl"></canvas>
+      </div>
+      <!-- Alerts -->
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-medium text-white/70 mb-4">AI財務アラート</div>
+        <div class="space-y-3">
+          <div class="glass rounded-lg p-3 border-l-2 border-yellow-400">
+            <div class="text-xs font-medium text-yellow-300">為替注意</div>
+            <div class="text-xs text-white/50 mt-1">BRL/JPY 3%円安。仕入コスト+R$45K/月の影響。ヘッジ推奨。</div>
+            <div class="text-xs text-white/20 mt-2">15分前 | 岡田ななに通知済</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-green-400">
+            <div class="text-xs font-medium text-green-300">売上上振れ</div>
+            <div class="text-xs text-white/50 mt-1">鮨予約が想定+18%。来月売上予測を上方修正。</div>
+            <div class="text-xs text-white/20 mt-2">2時間前</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-blue-400">
+            <div class="text-xs font-medium text-blue-300">税務処理完了</div>
+            <div class="text-xs text-white/50 mt-1">3月分ICMS申告書自動生成。会計士の承認待ち。</div>
+            <div class="text-xs text-white/20 mt-2">5時間前</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-white/20">
+            <div class="text-xs font-medium text-white/50">人件費最適化</div>
+            <div class="text-xs text-white/50 mt-1">土曜ディナーシフト1名過剰。R$3,200/月削減可能。</div>
+            <div class="text-xs text-white/20 mt-2">1日前</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cash Flow -->
+    <div class="glass rounded-xl p-5">
+      <div class="text-sm font-medium text-white/70 mb-4">キャッシュフロー予測（12ヶ月）</div>
+      <canvas id="chart-cf"></canvas>
+    </div>
+  </div>
+
+  <!-- System 2: Quality -->
+  <div id="panel-quality" class="tab-panel hidden fade-in">
+    <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">本日の品質スコア</div>
+        <div class="text-2xl font-bold text-green-400">96.2</div>
+        <div class="text-xs status-green mt-1">川口基準クリア</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">不合格プレート（今日）</div>
+        <div class="text-2xl font-bold text-white">2 <span class="text-sm text-white/40">/ 187</span></div>
+        <div class="text-xs status-green mt-1">不合格率 1.1%</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">CK味覚一致率</div>
+        <div class="text-2xl font-bold text-white">98.7%</div>
+        <div class="text-xs status-green mt-1">塩分・旨味・酸味 正常</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">川口大将リモート確認</div>
+        <div class="text-2xl font-bold text-green-400">OK</div>
+        <div class="text-xs text-white/30 mt-1">最終確認: 本日 14:30 JST</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <!-- Quality Trend -->
+      <div class="glass rounded-xl p-5 col-span-2">
+        <div class="text-sm font-medium text-white/70 mb-4">品質スコア推移（30日）</div>
+        <canvas id="chart-quality"></canvas>
+      </div>
+      <!-- Live Feed -->
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-medium text-white/70 mb-4">リアルタイム品質チェック</div>
+        <div class="space-y-3">
+          <div class="glass rounded-lg p-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-white/70">おまかせ #47 - 中トロ握り</span>
+              <span class="text-xs font-bold text-green-400">97</span>
+            </div>
+            <div class="w-full bg-white/5 rounded-full h-1.5 mt-2">
+              <div class="bg-green-400 h-1.5 rounded-full" style="width:97%"></div>
+            </div>
+            <div class="text-xs text-white/30 mt-1">シャリ温度: 36.2°C | ネタ厚: 8.1mm</div>
+          </div>
+          <div class="glass rounded-lg p-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-white/70">おまかせ #47 - 雲丹軍艦</span>
+              <span class="text-xs font-bold text-green-400">94</span>
+            </div>
+            <div class="w-full bg-white/5 rounded-full h-1.5 mt-2">
+              <div class="bg-green-400 h-1.5 rounded-full" style="width:94%"></div>
+            </div>
+            <div class="text-xs text-white/30 mt-1">海苔パリ度: A | 盛り量: 基準内</div>
+          </div>
+          <div class="glass rounded-lg p-3 border border-red-500/30">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-white/70">CK ラーメン #312</span>
+              <span class="text-xs font-bold text-red-400">71</span>
+            </div>
+            <div class="w-full bg-white/5 rounded-full h-1.5 mt-2">
+              <div class="bg-red-400 h-1.5 rounded-full" style="width:71%"></div>
+            </div>
+            <div class="text-xs text-red-300 mt-1">塩分濃度 -12% | 自動補正指示送信済</div>
+          </div>
+          <div class="glass rounded-lg p-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-white/70">CK ラーメン #313</span>
+              <span class="text-xs font-bold text-green-400">93</span>
+            </div>
+            <div class="w-full bg-white/5 rounded-full h-1.5 mt-2">
+              <div class="bg-green-400 h-1.5 rounded-full" style="width:93%"></div>
+            </div>
+            <div class="text-xs text-white/30 mt-1">補正後再計測 | 基準クリア</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Taste Sensor -->
+    <div class="glass rounded-xl p-5">
+      <div class="text-sm font-medium text-white/70 mb-4">CK味覚センサー分析（本日のスープベース）</div>
+      <canvas id="chart-taste"></canvas>
+    </div>
+  </div>
+
+  <!-- System 3: Sentiment -->
+  <div id="panel-sentiment" class="tab-panel hidden fade-in">
+    <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">本日の顧客満足度</div>
+        <div class="text-2xl font-bold text-green-400">92.1%</div>
+        <div class="text-xs status-green mt-1">+3.2% vs 先週</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">アップセル成功率</div>
+        <div class="text-2xl font-bold text-white">34.7%</div>
+        <div class="text-xs status-green mt-1">AI推奨後 +15%改善</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">MD成約額（本日）</div>
+        <div class="text-2xl font-bold text-white">R$ 47.2K</div>
+        <div class="text-xs status-green mt-1">IPコラボグッズ好調</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">コミュニティ会員数</div>
+        <div class="text-2xl font-bold text-white">2,847</div>
+        <div class="text-xs status-green mt-1">+124 今月</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 col-span-2">
+        <div class="text-sm font-medium text-white/70 mb-4">顧客感情 × 売上相関（30日）</div>
+        <canvas id="chart-sentiment"></canvas>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-medium text-white/70 mb-4">リアルタイム接客AI指示</div>
+        <div class="space-y-3">
+          <div class="glass rounded-lg p-3 border-l-2 border-green-400">
+            <div class="text-xs font-medium text-green-300">テーブル 7 - アップセル好機</div>
+            <div class="text-xs text-white/50 mt-1">会話感情: 非常にポジティブ。デザートメニュー＋限定MD提案を推奨。</div>
+            <div class="text-xs text-white/20 mt-2">成約確率: 78%</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-yellow-400">
+            <div class="text-xs font-medium text-yellow-300">テーブル 3 - 注意</div>
+            <div class="text-xs text-white/50 mt-1">待ち時間への不満検出。次コース提供を2分以内に。フォローアップ推奨。</div>
+            <div class="text-xs text-white/20 mt-2">離脱リスク: 中</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-purple-400">
+            <div class="text-xs font-medium text-purple-300">テーブル 12 - MD最適タイミング</div>
+            <div class="text-xs text-white/50 mt-1">IP話題で盛り上がり中。ワンピースコラボ限定グッズを今提示すべき。</div>
+            <div class="text-xs text-white/20 mt-2">成約確率: 85%</div>
+          </div>
+          <div class="glass rounded-lg p-3 border-l-2 border-blue-400">
+            <div class="text-xs font-medium text-blue-300">カウンター 2 - VIP検出</div>
+            <div class="text-xs text-white/50 mt-1">リピーター3回目。コミュニティ会員登録を案内。特典説明スクリプトを送信。</div>
+            <div class="text-xs text-white/20 mt-2">会員化確率: 91%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass rounded-xl p-5">
+      <div class="text-sm font-medium text-white/70 mb-4">プレート・ウェイスト分析 × アップセル効果</div>
+      <canvas id="chart-upsell"></canvas>
+    </div>
+  </div>
+
+  <!-- System 4: Decision Hub -->
+  <div id="panel-decision" class="tab-panel hidden fade-in">
+    <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">本日のノイズ遮断数</div>
+        <div class="text-2xl font-bold text-white">47</div>
+        <div class="text-xs text-white/30 mt-1">石井さんに到達: 3件のみ</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">四天王自動振り分け</div>
+        <div class="text-2xl font-bold text-green-400">98.3%</div>
+        <div class="text-xs status-green mt-1">正確度</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card">
+        <div class="text-xs text-white/40 mb-1">2500億目標進捗</div>
+        <div class="text-2xl font-bold text-white">0.5%</div>
+        <div class="text-xs text-white/30 mt-1">R$ 12.5B / R$ 2,500B</div>
+      </div>
+      <div class="glass rounded-xl p-5 metric-card glow">
+        <div class="text-xs text-white/40 mb-1">石井さん待ち判断</div>
+        <div class="text-2xl font-bold text-red-400">2件</div>
+        <div class="text-xs text-red-300 mt-1">要対応</div>
+      </div>
+    </div>
+
+    <!-- 10秒Go Interface -->
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <div class="glass rounded-xl p-5 col-span-2">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="text-sm font-medium text-white/70">10秒Go インターフェース</div>
+          <div class="text-xs glass rounded px-2 py-0.5 text-white/30">Telegram / LINE連携</div>
+        </div>
+        <div class="space-y-3">
+          <!-- Decision Card 1 -->
+          <div class="glass rounded-xl p-4 border border-red-500/20">
+            <div class="flex items-start justify-between">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs bg-red-500/20 text-red-300 rounded px-2 py-0.5">要判断</span>
+                  <span class="text-xs text-white/30">M&A</span>
+                </div>
+                <div class="text-sm font-medium text-white mt-2">台北候補物件: 忠孝東路4段 180坪</div>
+                <div class="text-xs text-white/50 mt-1">
+                  賃料R$85K/月。立地スコア92/100。人流データ: 日本文化親和層が半径1km内に推定42万人。
+                  <br>AI推奨: <span class="text-green-300">Go（ROI 2.1年で回収見込み）</span>
+                </div>
+              </div>
+              <div class="flex gap-2 ml-4">
+                <button class="bg-green-500/20 hover:bg-green-500/30 text-green-300 rounded-lg px-4 py-2 text-sm font-medium transition-all">Go</button>
+                <button class="bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg px-4 py-2 text-sm font-medium transition-all">No</button>
+              </div>
+            </div>
+          </div>
+          <!-- Decision Card 2 -->
+          <div class="glass rounded-xl p-4 border border-red-500/20">
+            <div class="flex items-start justify-between">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs bg-red-500/20 text-red-300 rounded px-2 py-0.5">要判断</span>
+                  <span class="text-xs text-white/30">IP</span>
+                </div>
+                <div class="text-sm font-medium text-white mt-2">呪術廻戦コラボ: 南米独占MG R$ 2.8M</div>
+                <div class="text-xs text-white/50 mt-1">
+                  契約期間18ヶ月。MD想定売上R$12M。過去IP実績比較: ワンピース（ROI 3.2x）、ドラゴンボール（ROI 2.8x）。
+                  <br>AI推奨: <span class="text-green-300">Go（推定ROI 3.5x、ブラジルでの呪術人気急上昇中）</span>
+                </div>
+              </div>
+              <div class="flex gap-2 ml-4">
+                <button class="bg-green-500/20 hover:bg-green-500/30 text-green-300 rounded-lg px-4 py-2 text-sm font-medium transition-all">Go</button>
+                <button class="bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg px-4 py-2 text-sm font-medium transition-all">No</button>
+              </div>
+            </div>
+          </div>
+          <!-- Already decided -->
+          <div class="glass rounded-xl p-4 opacity-50">
+            <div class="flex items-start justify-between">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs bg-green-500/20 text-green-300 rounded px-2 py-0.5">決定済</span>
+                  <span class="text-xs text-white/30">採用</span>
+                </div>
+                <div class="text-sm font-medium text-white mt-2">CKマネージャー候補: カルロス・タナカ</div>
+                <div class="text-xs text-white/50 mt-1">AI評価スコア87/100。日系3世。日本語N2。調理経験12年。→ Go済</div>
+              </div>
+              <div class="flex gap-2 ml-4">
+                <span class="text-green-400 text-sm font-medium px-4 py-2">Approved</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Noise Canceller -->
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-medium text-white/70 mb-4">ノイズ・キャンセラー（本日）</div>
+        <div class="space-y-2 mb-4">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-white/50">現場トラブル → サレイへ</span>
+            <span class="text-white/30">18件</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-white/50">財務処理 → 岡田ななへ</span>
+            <span class="text-white/30">12件</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-white/50">品質問題 → CKマネージャーへ</span>
+            <span class="text-white/30">8件</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-white/50">法務 → 弁護士へ</span>
+            <span class="text-white/30">6件</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-white/50">定型報告 → 自動応答</span>
+            <span class="text-white/30">3件</span>
+          </div>
+          <hr class="border-white/5 my-2">
+          <div class="flex justify-between items-center text-xs font-medium">
+            <span class="text-red-300">石井さんへエスカレーション</span>
+            <span class="text-red-300">2件</span>
+          </div>
+        </div>
+        <div class="text-sm font-medium text-white/70 mb-3 mt-6">2500億ダッシュボード</div>
+        <canvas id="chart-2500"></canvas>
+      </div>
+    </div>
+
+    <!-- AI Brain -->
+    <div class="glass rounded-xl p-5">
+      <div class="text-sm font-medium text-white/70 mb-4">石井脳AI - 過去判断パターン学習状況</div>
+      <div class="grid grid-cols-5 gap-3">
+        <div class="glass rounded-lg p-3 text-center">
+          <div class="text-lg font-bold text-green-400">94%</div>
+          <div class="text-xs text-white/40 mt-1">IP投資判断</div>
+          <div class="text-xs text-white/20">学習済 42件</div>
+        </div>
+        <div class="glass rounded-lg p-3 text-center">
+          <div class="text-lg font-bold text-green-400">91%</div>
+          <div class="text-xs text-white/40 mt-1">物件選定</div>
+          <div class="text-xs text-white/20">学習済 28件</div>
+        </div>
+        <div class="glass rounded-lg p-3 text-center">
+          <div class="text-lg font-bold text-yellow-300">78%</div>
+          <div class="text-xs text-white/40 mt-1">採用判断</div>
+          <div class="text-xs text-white/20">学習済 15件</div>
+        </div>
+        <div class="glass rounded-lg p-3 text-center">
+          <div class="text-lg font-bold text-yellow-300">72%</div>
+          <div class="text-xs text-white/40 mt-1">価格設定</div>
+          <div class="text-xs text-white/20">学習済 11件</div>
+        </div>
+        <div class="glass rounded-lg p-3 text-center">
+          <div class="text-lg font-bold text-white/40">--</div>
+          <div class="text-xs text-white/40 mt-1">M&A</div>
+          <div class="text-xs text-white/20">データ不足</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Footer -->
+<footer class="border-t border-white/5 px-6 py-3 mt-8">
+  <div class="max-w-[1400px] mx-auto flex justify-between items-center">
+    <div class="text-xs text-white/20">LIBERDADE Operation Zero v0.1 | Built by Wonderwall Inc.</div>
+    <div class="text-xs text-white/20">Powered by Kai Architecture | Claude API</div>
+  </div>
+</footer>
+
+<script>
+// Time
+function updateTime() {
+  const now = new Date();
+  const sp = new Date(now.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+  document.getElementById('current-time').textContent = sp.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+}
+updateTime();
+setInterval(updateTime, 60000);
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('tab-active'); b.classList.add('text-white/50'); });
+  document.getElementById('panel-' + tab).classList.remove('hidden');
+  document.getElementById('tab-' + tab).classList.add('tab-active');
+  document.getElementById('tab-' + tab).classList.remove('text-white/50');
+  // Init charts on first view
+  if (tab === 'finance') initFinanceCharts();
+  if (tab === 'quality') initQualityCharts();
+  if (tab === 'sentiment') initSentimentCharts();
+  if (tab === 'decision') initDecisionCharts();
+}
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: 'rgba(255,255,255,0.4)', font: { size: 10 } } } },
+  scales: {
+    x: { ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+    y: { ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+  }
+};
+
+const months = ['4月','5月','6月','7月','8月','9月','10月','11月','12月','1月','2月','3月'];
+
+let chartsInit = { finance: false, quality: false, sentiment: false, decision: false };
+
+function initFinanceCharts() {
+  if (chartsInit.finance) return;
+  chartsInit.finance = true;
+  // PL Chart
+  new Chart(document.getElementById('chart-pl'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: '売上', data: [850,920,1050,1100,1080,1150,1200,1250,1300,1350,1400,1450], backgroundColor: 'rgba(239,68,68,0.3)', borderColor: 'rgba(239,68,68,0.6)', borderWidth: 1 },
+        { label: '営業利益', data: [180,210,280,310,290,330,360,390,410,430,450,480], backgroundColor: 'rgba(74,222,128,0.3)', borderColor: 'rgba(74,222,128,0.6)', borderWidth: 1 }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: c => c.dataset.label + ': R$' + c.parsed.y + 'K' } } } }
+  });
+  // CF Chart
+  new Chart(document.getElementById('chart-cf'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'キャッシュ残高', data: [8500,7800,7200,7000,7100,7400,7800,8200,8700,9300,10000,10800], borderColor: 'rgba(96,165,250,0.8)', backgroundColor: 'rgba(96,165,250,0.1)', fill: true, tension: 0.4 },
+        { label: '累積CF', data: [-2000,-1500,-800,-200,300,900,1600,2400,3300,4300,5400,6600], borderColor: 'rgba(74,222,128,0.8)', backgroundColor: 'rgba(74,222,128,0.05)', fill: true, tension: 0.4 }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: c => c.dataset.label + ': R$' + c.parsed.y.toLocaleString() + 'K' } } } }
+  });
+}
+
+function initQualityCharts() {
+  if (chartsInit.quality) return;
+  chartsInit.quality = true;
+  const days = Array.from({length:30}, (_,i) => (i+1) + '日');
+  new Chart(document.getElementById('chart-quality'), {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [
+        { label: '鮨品質', data: [94,95,96,95,97,96,95,96,97,96,95,96,97,98,96,95,94,96,97,96,95,97,96,97,96,95,96,97,96,96], borderColor: 'rgba(239,68,68,0.8)', tension: 0.3, pointRadius: 1 },
+        { label: 'CKラーメン', data: [88,89,90,91,90,92,91,90,92,93,91,92,93,92,91,93,94,93,92,94,93,94,95,94,93,95,94,95,94,95], borderColor: 'rgba(96,165,250,0.8)', tension: 0.3, pointRadius: 1 },
+        { label: '川口基準ライン', data: Array(30).fill(90), borderColor: 'rgba(255,255,255,0.15)', borderDash: [5,5], pointRadius: 0 }
+      ]
+    },
+    options: chartDefaults
+  });
+  // Taste radar
+  new Chart(document.getElementById('chart-taste'), {
+    type: 'radar',
+    data: {
+      labels: ['塩味','旨味','酸味','甘味','苦味','コク'],
+      datasets: [
+        { label: '川口基準', data: [85,95,70,60,30,90], borderColor: 'rgba(239,68,68,0.6)', backgroundColor: 'rgba(239,68,68,0.1)' },
+        { label: '本日CK出力', data: [83,93,68,62,28,88], borderColor: 'rgba(96,165,250,0.6)', backgroundColor: 'rgba(96,165,250,0.1)' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: 'rgba(255,255,255,0.4)', font: { size: 10 } } } },
+      scales: { r: { ticks: { color: 'rgba(255,255,255,0.3)', backdropColor: 'transparent', font: { size: 8 } }, grid: { color: 'rgba(255,255,255,0.05)' }, pointLabels: { color: 'rgba(255,255,255,0.5)', font: { size: 10 } } } }
+    }
+  });
+}
+
+function initSentimentCharts() {
+  if (chartsInit.sentiment) return;
+  chartsInit.sentiment = true;
+  const days = Array.from({length:30}, (_,i) => (i+1) + '日');
+  new Chart(document.getElementById('chart-sentiment'), {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [
+        { label: '満足度 (%)', data: [85,86,88,87,89,90,88,91,89,90,92,91,90,93,91,90,89,91,92,91,90,92,91,93,92,91,93,92,91,92], borderColor: 'rgba(74,222,128,0.8)', tension: 0.3, pointRadius: 1, yAxisID: 'y' },
+        { label: 'MD売上 (R$K)', data: [28,32,35,30,38,42,36,45,40,43,48,44,41,52,46,42,38,44,47,43,41,48,45,51,47,44,50,48,45,47], borderColor: 'rgba(168,85,247,0.8)', tension: 0.3, pointRadius: 1, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        ...chartDefaults.scales,
+        y: { ...chartDefaults.scales.y, position: 'left', title: { display: true, text: '満足度%', color: 'rgba(255,255,255,0.3)', font: { size: 9 } } },
+        y1: { ...chartDefaults.scales.y, position: 'right', title: { display: true, text: 'MD売上 R$K', color: 'rgba(255,255,255,0.3)', font: { size: 9 } }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+  new Chart(document.getElementById('chart-upsell'), {
+    type: 'bar',
+    data: {
+      labels: ['鮨おまかせ','ラーメン','サイドメニュー','ドリンク','デザート','MD物販'],
+      datasets: [
+        { label: '残食率 (%)', data: [2.1, 5.3, 8.7, 3.2, 12.4, 0], backgroundColor: 'rgba(239,68,68,0.3)', borderColor: 'rgba(239,68,68,0.5)', borderWidth: 1 },
+        { label: 'アップセル成功率 (%)', data: [45, 28, 35, 52, 22, 38], backgroundColor: 'rgba(74,222,128,0.3)', borderColor: 'rgba(74,222,128,0.5)', borderWidth: 1 }
+      ]
+    },
+    options: chartDefaults
+  });
+}
+
+function initDecisionCharts() {
+  if (chartsInit.decision) return;
+  chartsInit.decision = true;
+  new Chart(document.getElementById('chart-2500'), {
+    type: 'doughnut',
+    data: {
+      labels: ['達成', '残り'],
+      datasets: [{
+        data: [0.5, 99.5],
+        backgroundColor: ['rgba(239,68,68,0.6)', 'rgba(255,255,255,0.03)'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + '%' } }
+      },
+      cutout: '75%'
+    }
+  });
+}
+
+// Init first tab
+initFinanceCharts();
+</script>
+</body>
+</html>
